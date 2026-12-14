@@ -1,10 +1,4 @@
 {
-  "G3MODS-VIP-2026": {
-    "active": true,
-    "expiresAt": "2027-01-31T23:59:59Z",
-    "hwid": "",
-    "note": "Contoh key aktif (kosongkan hwid untuk multi-device, isi android_id untuk lock 1 HP)"
-  },
   "G3MODS-TRIAL-EXP": {
     "active": true,
     "expiresAt": "2024-01-01T00:00:00Z",
