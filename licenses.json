@@ -4,5 +4,11 @@
     "expiresAt": "2024-01-01T00:00:00Z",
     "hwid": "",
     "note": "Contoh key kadaluarsa"
+  },
+  "G3-227X-VHKI-93UF": {
+    "active": true,
+    "expiresAt": "2027-01-13T23:59:59Z",
+    "hwid": "",
+    "note": ""
   }
 }
