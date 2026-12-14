@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>G3Mods License Panel</title>
+<style>
+:root{--bg:#0d1117;--card:#161b22;--line:#262d38;--tx:#e6edf3;--mu:#8b949e;--ac:#58a6ff;--ok:#3fb950;--bad:#f85149;--warn:#d29922}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:14px system-ui,sans-serif;padding:14px;max-width:900px;margin:auto}
+h1{font-size:18px;margin:0}.top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+.st{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;text-align:center}
+.st b{display:block;font-size:22px}.st span{color:var(--mu);font-size:11px}
+input,button{font:inherit;border-radius:8px;border:1px solid var(--line);background:#0d1117;color:var(--tx);padding:9px}
+button{cursor:pointer;background:var(--card)}button.p{background:var(--ac);color:#04121f;border:0;font-weight:600}button.d{color:var(--bad)}
+.bar{display:flex;gap:8px;margin-bottom:12px}.bar input{flex:1;min-width:0}
+.k{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:8px}
+.r1{display:flex;justify-content:space-between;gap:8px;align-items:center}.key{font-family:monospace;font-weight:700;word-break:break-all}
+.b{font-size:11px;padding:2px 8px;border-radius:99px;font-weight:600;white-space:nowrap}
+.Aktif{background:#12301c;color:var(--ok)}.Kadaluarsa{background:#3a1618;color:var(--bad)}.Nonaktif{background:#2b2a1a;color:var(--warn)}
+.m{color:var(--mu);font-size:12px;margin:6px 0;line-height:1.6}.acts{display:flex;flex-wrap:wrap;gap:6px}.acts button{padding:6px 10px;font-size:12px}
+.modal{position:fixed;inset:0;background:#000a;display:none;align-items:flex-end;justify-content:center}.modal.on{display:flex}
+.box{background:var(--card);width:100%;max-width:480px;border-radius:14px 14px 0 0;padding:16px;display:grid;gap:10px;max-height:92vh;overflow:auto}
+label{display:grid;gap:4px;color:var(--mu);font-size:12px}.row{display:flex;gap:8px}.row>*{flex:1;min-width:0}
+#login{max-width:340px;margin:20vh auto;display:grid;gap:10px}#app{display:none}
+.conn{font-size:12px;color:var(--mu)}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--bad);margin-right:5px}.dot.on{background:var(--ok)}
+#msg{color:var(--bad);font-size:13px;min-height:16px}
+</style></head><body>
+<div id="login"><h1>🔐 G3Mods License Panel</h1>
+<input id="pw" type="password" placeholder="Password admin"><button class="p" onclick="login()">Masuk</button><div id="msg"></div></div>
+
+<div id="app">
+<div class="top"><div><h1>G3Mods License</h1><div class="conn"><span id="dot" class="dot"></span><span id="conn"></span></div></div>
+<div class="row" style="flex:none"><button onclick="load()">↻</button><button onclick="logout()">Keluar</button></div></div>
+<div class="stats"><div class="st"><b id="sT">0</b><span>Total</span></div><div class="st"><b id="sA" style="color:var(--ok)">0</b><span>Aktif</span></div>
+<div class="st"><b id="sE" style="color:var(--bad)">0</b><span>Kadaluarsa</span></div><div class="st"><b id="sN" style="color:var(--warn)">0</b><span>Nonaktif</span></div></div>
+<div class="bar"><input id="q" placeholder="Cari key / catatan / HWID" oninput="render()"><button class="p" onclick="edit()">+ Key</button></div>
+<div id="list"></div></div>
+
+<div class="modal" id="mod" onclick="if(event.target===this)closeM()"><div class="box">
+<b id="mt">Key</b>
+<label>License key<div class="row"><input id="fk"><button onclick="fk.value=gen()">Acak</button></div></label>
+<label>Expired (tanggal)<input id="fe" type="date"></label>
+<div class="row"><button onclick="addD(7)">+7h</button><button onclick="addD(30)">+30h</button><button onclick="addD(365)">+1th</button></div>
+<label>HWID (kosong = semua perangkat)<input id="fh"></label>
+<label>Catatan<input id="fn"></label>
+<label style="display:flex;gap:8px;align-items:center;color:var(--tx)"><input id="fa" type="checkbox" style="width:auto"> Aktif</label>
+<div id="em" style="color:var(--bad);font-size:13px"></div>
+<div class="row"><button onclick="closeM()">Batal</button><button class="p" onclick="save()">Simpan</button></div>
+</div></div>
+
+<script>
+const $=id=>document.getElementById(id);let D={},T=0,old='',PW=sessionStorage.pw||'';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function api(b){const r=await fetch('/api/admin',{method:'POST',headers:{'Content-Type':'application/json','x-admin-password':PW},body:JSON.stringify(b)});
+ const j=await r.json();if(!j.ok)throw new Error(j.error||'Error');D=j.licenses;T=j.serverTime;$('dot').className='dot on';
+ $('conn').textContent=j.mode==='github'?'Terhubung ke mod • realtime via GitHub':'Mode lokal (read-only) — set GITHUB_REPO & GITHUB_TOKEN';return j}
+async function login(){PW=$('pw').value;sessionStorage.pw=PW;try{await load()}catch(e){$('msg').textContent=e.message}}
+function logout(){sessionStorage.removeItem('pw');location.reload()}
+async function load(){await api({action:'list'});$('login').style.display='none';$('app').style.display='block';render()}
+const exp=e=>Math.floor(Date.parse(e.expiresAt)/1000)||0;
+const stat=e=>!e.active?'Nonaktif':exp(e)<=T?'Kadaluarsa':'Aktif';
+function render(){const q=$('q').value.toLowerCase(),ks=Object.keys(D);let c={Aktif:0,Kadaluarsa:0,Nonaktif:0};
+ ks.forEach(k=>c[stat(D[k])]++);$('sT').textContent=ks.length;$('sA').textContent=c.Aktif;$('sE').textContent=c.Kadaluarsa;$('sN').textContent=c.Nonaktif;
+ $('list').innerHTML=ks.filter(k=>(k+(D[k].note||'')+(D[k].hwid||'')).toLowerCase().includes(q)).sort((a,b)=>exp(D[b])-exp(D[a])).map(k=>{
+  const e=D[k],s=stat(e),d=Math.ceil((exp(e)-T)/86400),k2=esc(k);
+  return `<div class="k"><div class="r1"><span class="key">${k2}</span><span class="b ${s}">${s}</span></div>
+  <div class="m">Expired: ${new Date(exp(e)*1000).toLocaleString('id-ID')} ${s==='Aktif'?`(sisa ${d} hari)`:''}<br>HWID: ${esc(e.hwid)||'semua perangkat'}${e.note?`<br>${esc(e.note)}`:''}</div>
+  <div class="acts"><button onclick="edit('${k2}')">Edit</button><button onclick="quick('${k2}',30)">+30h</button><button onclick="tog('${k2}')">${e.active?'Nonaktifkan':'Aktifkan'}</button>
+  <button onclick="rst('${k2}')">Reset HWID</button><button onclick="navigator.clipboard.writeText('${k2}')">Salin</button><button class="d" onclick="del('${k2}')">Hapus</button></div></div>`}).join('')||'<div class="m">Belum ada key</div>'}
+const gen=()=>'G3-'+[...Array(3)].map(()=>Math.random().toString(36).slice(2,6).toUpperCase()).join('-');
+function edit(k){old=k||'';const e=k?D[k]:{active:true,expiresAt:new Date(Date.now()+30*864e5).toISOString(),hwid:'',note:''};
+ $('mt').textContent=k?'Edit key':'Key baru';$('fk').value=k||gen();$('fe').value=e.expiresAt.slice(0,10);$('fh').value=e.hwid||'';$('fn').value=e.note||'';$('fa').checked=e.active;$('em').textContent='';$('mod').classList.add('on')}
+function closeM(){$('mod').classList.remove('on')}
+function addD(n){const b=Math.max(Date.parse($('fe').value+'T00:00:00Z')||0,Date.now());$('fe').value=new Date(b+n*864e5).toISOString().slice(0,10)}
+async function put(k,e,o){await api({action:'save',key:k,oldKey:o,entry:e});render()}
+async function save(){try{await put($('fk').value.trim(),{active:$('fa').checked,expiresAt:$('fe').value+'T23:59:59Z',hwid:$('fh').value,note:$('fn').value},old);closeM()}catch(e){$('em').textContent=e.message}}
+const run=async f=>{try{await f()}catch(e){alert(e.message)}};
+const quick=(k,n)=>run(()=>{const e={...D[k]};e.expiresAt=new Date(Math.max(Date.parse(e.expiresAt)||0,Date.now())+n*864e5).toISOString();return put(k,e,k)});
+const tog=k=>run(()=>put(k,{...D[k],active:!D[k].active},k));
+const rst=k=>confirm('Reset HWID?')&&run(()=>put(k,{...D[k],hwid:''},k));
+const del=k=>confirm('Hapus '+k+'?')&&run(async()=>{await api({action:'delete',key:k});render()});
+if(PW)load().catch(()=>{});
+</script></body></html>
